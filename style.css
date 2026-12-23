@@ -84,6 +84,10 @@ button {
     cursor: pointer;
     transition: background-color 0.3s, transform 0.1s;
     margin-top: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
 button:hover {
@@ -112,6 +116,20 @@ button:active {
     font-size: 1.05rem;
 }
 
+.resultado p {
+    margin-bottom: 6px;
+}
+
+.aviso {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #fff3cd;
+    border: 1px solid #dbbf73;
+    border-radius: 6px;
+    color: #6b5300;
+    font-size: 0.92rem;
+}
+
 .hidden {
     display: none;
 }
@@ -123,3 +141,11 @@ button:active {
     border-radius: 8px;
     border: 2px solid #dbbf73;
 }
+
+@media (max-width: 520px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}
+
