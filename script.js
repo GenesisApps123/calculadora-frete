@@ -2,8 +2,13 @@ let map;
 let directionsService;
 let directionsRenderer;
 
-// Coordenadas centrais aproximadas de Várzea Alegre - CE
+// Coordenadas centrais de Várzea Alegre - CE
 const VARZEA_ALEGRE_LATLNG = { lat: -6.7943, lng: -39.2982 };
+
+// Regras comerciais da operação com carrocinhas
+const TAXA_SAIDA_GARAGEM = 19.90;
+const VALOR_POR_KM = 4.50;
+const LIMITE_KM_URBANO_ALERTA = 18; // Aviso informativo caso o trajeto pareça sair do perímetro urbano
 
 function initMap() {
     directionsService = new google.maps.DirectionsService();
@@ -19,118 +24,128 @@ function initMap() {
     const origemInput = document.getElementById("origem");
     const destinoInput = document.getElementById("destino");
 
-    const options = {
+    // Restrição ao Brasil + viés forte para Várzea Alegre - CE
+    const varzeaAlegreBounds = new google.maps.LatLngBounds(
+        { lat: -6.9200, lng: -39.4300 },
+        { lat: -6.6400, lng: -39.1400 }
+    );
+
+    const autocompleteOptions = {
         componentRestrictions: { country: "br" },
-        bounds: new google.maps.LatLngBounds(
-            { lat: -6.9000, lng: -39.4000 },
-            { lat: -6.6500, lng: -39.1500 }
-        ),
+        bounds: varzeaAlegreBounds,
+        locationBias: { center: VARZEA_ALEGRE_LATLNG, radius: 12000 },
+        fields: ["formatted_address", "geometry", "name"],
         strictBounds: false
     };
 
-    new google.maps.places.Autocomplete(origemInput, options);
-    new google.maps.places.Autocomplete(destinoInput, options);
+    new google.maps.places.Autocomplete(origemInput, autocompleteOptions);
+    new google.maps.places.Autocomplete(destinoInput, autocompleteOptions);
 
     if (!origemInput.value) {
-        origemInput.value = "Várzea Alegre - CE";
+        origemInput.value = "Várzea Alegre, CE";
     }
 }
 
 let ultimaDistancia = "";
-let ultimoTipoRota = "";
+let ultimoCustoKm = "";
 let ultimoValorFrete = "";
-let qtdAjudantesTexto = "";
+let ultimoAviso = "";
+
+function normalizarEnderecoVarzeaAlegre(endereco) {
+    const texto = endereco.trim();
+    const lower = texto.toLowerCase();
+    if (!lower.includes("várzea alegre") && !lower.includes("varzea alegre") && !lower.includes("ce")) {
+        return `${texto}, Várzea Alegre, CE, Brasil`;
+    }
+    return texto;
+}
 
 document.getElementById("calcularBtn").addEventListener("click", () => {
-    const origem = document.getElementById("origem").value;
-    const destino = document.getElementById("destino").value;
-    const tipoCarga = document.getElementById("tipoCarga").value;
-    const numAjudantes = parseInt(document.getElementById("ajudantes").value) || 0;
+    const origemBruta = document.getElementById("origem").value.trim();
+    const destinoBruto = document.getElementById("destino").value.trim();
 
-    if (!origem || !destino) {
+    if (!origemBruta || !destinoBruto) {
         alert("Por favor, preencha os endereços de partida e chegada.");
         return;
     }
+
+    const origem = normalizarEnderecoVarzeaAlegre(origemBruta);
+    const destino = normalizarEnderecoVarzeaAlegre(destinoBruto);
 
     const request = {
         origin: origem,
         destination: destino,
         travelMode: google.maps.TravelMode.DRIVING,
+        region: "BR"
     };
 
     directionsService.route(request, (result, status) => {
         if (status === "OK") {
             directionsRenderer.setDirections(result);
 
-            const distanciaMetros = result.routes[0].legs[0].distance.value;
-            const distanciaKm = distanciaMetros / 1000;
-            ultimaDistancia = result.routes[0].legs[0].distance.text;
+            const leg = result.routes[0].legs[0];
+            const distanciaKm = leg.distance.value / 1000;
+            ultimaDistancia = leg.distance.text;
 
-            // 1. Taxa mínima base obrigatória
-            let taxaMinimaBase = 39.90;
+            const custoKm = distanciaKm * VALOR_POR_KM;
+            const valorTotal = TAXA_SAIDA_GARAGEM + custoKm;
 
-            // 2. Cálculo por distância fora do perímetro urbano (rotas acima de 15 km)
-            let custoKmFora = 0;
-            if (distanciaKm > 15) {
-                custoKmFora = distanciaKm * 6.67; // R$ 6,67 por km rodado
-                ultimoTipoRota = "Fora da cidade / Intermunicipal";
+            ultimoCustoKm = custoKm.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            ultimoValorFrete = valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+            const avisoEl = document.getElementById("avisoDistancia");
+            if (distanciaKm > LIMITE_KM_URBANO_ALERTA) {
+                ultimoAviso = "Atenção: distância elevada para uso urbano em carrocinha. Confirme se o trajeto está dentro de Várzea Alegre.";
+                avisoEl.innerText = ultimoAviso;
+                avisoEl.classList.remove("hidden");
             } else {
-                ultimoTipoRota = "Urbano (Dentro de Várzea Alegre)";
+                ultimoAviso = "";
+                avisoEl.innerText = "";
+                avisoEl.classList.add("hidden");
             }
 
-            // 3. Adicional de ajudantes (R$ 25,00 por ajudante)
-            const custoAjudantes = numAjudantes * 25.00;
-            qtdAjudantesTexto = numAjudantes === 0 
-                ? "Sem ajudantes (Morador carrega)" 
-                : `${numAjudantes} Ajudante(s) (+ R$ ${custoAjudantes.toFixed(2)})`;
-
-            // VALOR TOTAL = Taxa Mínima (39,90) + (Km fora x R$ 6,67) + Ajudantes
-            let valorTotal = taxaMinimaBase + custoKmFora + custoAjudantes;
-
-            ultimoValorFrete = valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-            // Exibe na tela
             document.getElementById("distancia").innerText = ultimaDistancia;
-            document.getElementById("tipoRota").innerText = ultimoTipoRota;
-            document.getElementById("resAjudantes").innerText = qtdAjudantesTexto;
+            document.getElementById("custoKm").innerText = ultimoCustoKm;
             document.getElementById("valorFrete").innerText = ultimoValorFrete;
             document.getElementById("resultado").classList.remove("hidden");
         } else {
-            alert("Não foi possível calcular a rota. Verifique os endereços digitados.");
+            alert("Não foi possível calcular a rota. Tente informar rua, bairro e Várzea Alegre - CE.");
         }
     });
 });
 
-// Envio para o WhatsApp
 document.getElementById("whatsappBtn").addEventListener("click", () => {
-    const origem = document.getElementById("origem").value;
-    const destino = document.getElementById("destino").value;
+    const origem = document.getElementById("origem").value.trim();
+    const destino = document.getElementById("destino").value.trim();
     const tipoCarga = document.getElementById("tipoCarga").value;
-    const dataFrete = document.getElementById("dataFrete").value || "Não informada";
+    const dataFrete = document.getElementById("dataFrete").value;
     const horaFrete = document.getElementById("horaFrete").value || "Não informado";
 
-    let dataFormatada = dataFrete;
-    if (dataFrete.includes("-")) {
-        const partes = dataFrete.split("-");
-        dataFormatada = `${partes[2]}/${partes[1]}/${partes[0]}`;
+    let dataFormatada = "Não informada";
+    if (dataFrete && dataFrete.includes("-")) {
+        const [ano, mes, dia] = dataFrete.split("-");
+        dataFormatada = `${dia}/${mes}/${ano}`;
     }
 
-    const mensagem = 
-        `🚚 *SOLICITAÇÃO DE FRETE - FRETEFÁCIL* 🚚\n\n` +
+    const mensagem =
+        `🚚 *SOLICITAÇÃO DE FRETE (CARROCINHA) - FRETEFÁCIL* 🚚\n\n` +
         `📍 *Origem:* ${origem}\n` +
         `🎯 *Destino:* ${destino}\n` +
         `📦 *Carga:* ${tipoCarga}\n` +
-        `👥 *Ajudantes:* ${qtdAjudantesTexto}\n` +
         `📅 *Data:* ${dataFormatada}\n` +
         `⏰ *Horário:* ${horaFrete}\n` +
         `📏 *Distância:* ${ultimaDistancia}\n` +
-        `💰 *Valor Total:* ${ultimoValorFrete}\n\n` +
-        `Olá! Gostaria de confirmar este orçamento.`;
+        `🔑 *Saída da Garagem:* R$ 19,90\n` +
+        `🛣️ *Custo por Km (R$ 4,50/km):* ${ultimoCustoKm}\n` +
+        `💰 *Valor Estimado:* ${ultimoValorFrete}\n` +
+        (ultimoAviso ? `\n⚠️ ${ultimoAviso}` : "") +
+        `\n\nOlá! Gostaria de confirmar este frete de carrocinha em Várzea Alegre.`;
 
     const telefone = "5588993082035";
     const urlWhatsapp = `https://api.whatsapp.com/send?phone=${telefone}&text=${encodeURIComponent(mensagem)}`;
-    
-    window.open(urlWhatsapp, '_blank');
+
+    window.open(urlWhatsapp, "_blank", "noopener,noreferrer");
 });
 
 window.onload = initMap;
+
