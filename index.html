@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Calculadora de Frete - FreteFácil (Carrocinhas)</title>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -16,13 +16,21 @@
         </div>
 
         <div class="form-group">
+            <label for="cidade">Cidade:</label>
+            <select id="cidade">
+                <option value="" selected disabled>Selecione a cidade...</option>
+                <option value="Várzea Alegre, CE">Várzea Alegre - CE</option>
+            </select>
+        </div>
+
+        <div class="form-group">
             <label for="origem">Endereço de Partida:</label>
-            <input type="text" id="origem" placeholder="Digite o endereço em Várzea Alegre..." autocomplete="off">
+            <input type="text" id="origem" placeholder="Digite a rua, bairro ou ponto de saída..." autocomplete="off">
         </div>
 
         <div class="form-group">
             <label for="destino">Endereço de Chegada:</label>
-            <input type="text" id="destino" placeholder="Digite a rua, bairro ou ponto..." autocomplete="off">
+            <input type="text" id="destino" placeholder="Digite a rua, bairro ou ponto de destino..." autocomplete="off">
         </div>
 
         <div class="form-group">
@@ -59,6 +67,7 @@
         <!-- Resultado -->
         <div id="resultado" class="resultado hidden">
             <p><strong>Modalidade:</strong> Carrocinha (Uso urbano)</p>
+            <p><strong>Cidade:</strong> <span id="resCidade">-</span></p>
             <p><strong>Distância:</strong> <span id="distancia">-</span></p>
             <p><strong>Saída da Garagem:</strong> R$ 19,90</p>
             <p><strong>Custo por Km (R$ 4,50/km):</strong> <span id="custoKm">-</span></p>
@@ -78,8 +87,9 @@
 
     <!-- API do Google Maps -->
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCaQhII8MY7qBWP8QMv4fyHHUuZ-XG2t14&libraries=places&callback=initMap" async defer></script>
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
+
 
 
