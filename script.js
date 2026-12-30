@@ -5,7 +5,6 @@ let autocompleteOrigem;
 let autocompleteDestino;
 let mapaPronto = false;
 
-// Dicionário de coordenadas e limites por cidade (pronto para você adicionar novas no futuro)
 const CIDADES_CONFIG = {
     "Várzea Alegre, CE": {
         center: { lat: -6.7943, lng: -39.2982 },
@@ -23,7 +22,6 @@ const TAXA_SAIDA_GARAGEM = 19.90;
 const VALOR_POR_KM = 4.50;
 const LIMITE_KM_URBANO_ALERTA = 18;
 
-// Função para focar o mapa e o Autocomplete na cidade escolhida
 function focarCidadeNoMapa(nomeCidade) {
     if (!mapaPronto || !CIDADES_CONFIG[nomeCidade]) return;
 
@@ -33,24 +31,26 @@ function focarCidadeNoMapa(nomeCidade) {
         { lat: config.bounds.north, lng: config.bounds.east }
     );
 
-    // Centraliza e aproxima o mapa na cidade
     map.setCenter(config.center);
     map.setZoom(config.zoom);
 
-    // Atualiza o viés do Autocomplete para priorizar ruas da cidade selecionada
     if (autocompleteOrigem) autocompleteOrigem.setBounds(cityBounds);
     if (autocompleteDestino) autocompleteDestino.setBounds(cityBounds);
 }
 
-// Chamada automaticamente pela API do Google Maps (callback=initMap)
 window.initMap = function () {
+    if (mapaPronto) return;
+    if (!window.google || !google.maps || !google.maps.DirectionsService) return;
+
     try {
         const padrao = CIDADES_CONFIG["Várzea Alegre, CE"];
+        const mapEl = document.getElementById("map");
+        if (!mapEl) return;
 
         directionsService = new google.maps.DirectionsService();
         directionsRenderer = new google.maps.DirectionsRenderer();
 
-        map = new google.maps.Map(document.getElementById("map"), {
+        map = new google.maps.Map(mapEl, {
             zoom: padrao.zoom,
             center: padrao.center,
             gestureHandling: "greedy"
@@ -73,21 +73,23 @@ window.initMap = function () {
             strictBounds: false
         };
 
-        autocompleteOrigem = new google.maps.places.Autocomplete(origemInput, autocompleteOptions);
-        autocompleteDestino = new google.maps.places.Autocomplete(destinoInput, autocompleteOptions);
+        if (google.maps.places && google.maps.places.Autocomplete) {
+            autocompleteOrigem = new google.maps.places.Autocomplete(origemInput, autocompleteOptions);
+            autocompleteDestino = new google.maps.places.Autocomplete(destinoInput, autocompleteOptions);
+        }
 
         mapaPronto = true;
 
-        // Se o usuário já tiver selecionado uma cidade antes do mapa terminar de carregar, foca nela
-        const cidadeSelecionada = document.getElementById("cidade").value;
-        if (cidadeSelecionada) {
-            focarCidadeNoMapa(cidadeSelecionada);
+        const cidadeSelect = document.getElementById("cidade");
+        if (cidadeSelect && cidadeSelect.value) {
+            focarCidadeNoMapa(cidadeSelect.value);
         }
     } catch (e) {
         console.error("Erro ao inicializar o mapa:", e);
     }
 };
 
+let ultimaCarrocinha = "";
 let ultimaCidade = "";
 let ultimaDistancia = "";
 let ultimoCustoKm = "";
@@ -105,6 +107,10 @@ function normalizarEndereco(endereco, cidade) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    if (window.google && google.maps && google.maps.DirectionsService && !mapaPronto) {
+        window.initMap();
+    }
+
     const cidadeSelect = document.getElementById("cidade");
     const origemInput = document.getElementById("origem");
     const calcularBtn = document.getElementById("calcularBtn");
@@ -113,7 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const progressBar = document.getElementById("progressBar");
     const resultadoBox = document.getElementById("resultado");
 
-    // Quando o usuário escolher a cidade, o mapa e o Autocomplete já focam nela
     cidadeSelect.addEventListener("change", () => {
         const cidade = cidadeSelect.value;
         if (cidade) {
@@ -124,9 +129,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     calcularBtn.addEventListener("click", () => {
+        if (!mapaPronto && window.google && google.maps && google.maps.DirectionsService) {
+            window.initMap();
+        }
+
+        const carrocinhaEl = document.querySelector('input[name="carrocinha"]:checked');
         const cidade = cidadeSelect.value;
         const origemBruta = document.getElementById("origem").value.trim();
         const destinoBruto = document.getElementById("destino").value.trim();
+
+        if (!carrocinhaEl) {
+            alert("Por favor, escolha qual carrocinha você prefere.");
+            return;
+        }
 
         if (!cidade) {
             alert("Por favor, selecione a cidade antes de calcular.");
@@ -140,11 +155,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (!mapaPronto || !directionsService) {
-            alert("O mapa ainda está carregando. Aguarde um instante e tente novamente.");
+            alert("O mapa ainda está carregando. Se persistir no PC, verifique bloqueadores de anúncios/scripts ou a chave da API.");
             return;
         }
 
-        // Reseta e exibe a barra de progresso
         resultadoBox.classList.add("hidden");
         loadingBox.classList.remove("hidden");
         progressBar.style.width = "10%";
@@ -187,6 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     const leg = result.routes[0].legs[0];
                     const distanciaKm = leg.distance.value / 1000;
+                    ultimaCarrocinha = carrocinhaEl.value;
                     ultimaCidade = cidade.replace(", CE", " - CE");
                     ultimaDistancia = leg.distance.text;
 
@@ -207,6 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         avisoEl.classList.add("hidden");
                     }
 
+                    document.getElementById("resCarrocinha").innerText = ultimaCarrocinha;
                     document.getElementById("resCidade").innerText = ultimaCidade;
                     document.getElementById("distancia").innerText = ultimaDistancia;
                     document.getElementById("custoKm").innerText = ultimoCustoKm;
@@ -236,6 +252,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const mensagem =
             `🚚 *SOLICITAÇÃO DE FRETE (CARROCINHA) - FRETEFÁCIL* 🚚\n\n` +
+            `🛻 *Carrocinha:* ${ultimaCarrocinha}\n` +
             `🏙️ *Cidade:* ${ultimaCidade}\n` +
             `📍 *Origem:* ${origem}\n` +
             `🎯 *Destino:* ${destino}\n` +
@@ -255,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         window.open(urlWhatsapp, "_blank", "noopener,noreferrer");
     });
 });
+
 
 
 
