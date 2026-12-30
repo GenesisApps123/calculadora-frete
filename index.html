@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Calculadora de Frete - FreteFácil (Carrocinhas)</title>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -13,6 +13,34 @@
         <!-- Logomarca com animação -->
         <div class="header-logo">
             <img src="logo.png" alt="FreteFácil - Transporte Inteligente" class="logo-anim">
+        </div>
+
+        <!-- Escolha da Carrocinha logo abaixo da logomarca -->
+        <div class="form-group">
+            <label>Escolha o modelo da carrocinha:</label>
+            <div class="carrocinhas-grid">
+                <label class="carrocinha-card" for="carrocinha1">
+                    <input type="radio" id="carrocinha1" name="carrocinha" value="Carrocinha 1 - Laterais e fundo mais baixos (volumes maiores e mais leves)" checked>
+                    <div class="card-content">
+                        <span class="check-badge">✓</span>
+                        <img src="1.png" alt="Carrocinha 1 - Baixa">
+                        <h3>Carrocinha 1</h3>
+                        <p class="card-subtitle">Laterais e fundo mais baixos</p>
+                        <p class="card-exemplos">Ideal para itens maiores e mais leves: <strong>colchões, sofás, camas, estrados, guarda-roupas desmontados e caixas volumosas.</strong></p>
+                    </div>
+                </label>
+
+                <label class="carrocinha-card" for="carrocinha2">
+                    <input type="radio" id="carrocinha2" name="carrocinha" value="Carrocinha 2 - Laterais e fundo mais altos (volumes compactos e mais pesados)">
+                    <div class="card-content">
+                        <span class="check-badge">✓</span>
+                        <img src="2.png" alt="Carrocinha 2 - Alta">
+                        <h3>Carrocinha 2</h3>
+                        <p class="card-subtitle">Laterais e fundo mais altos</p>
+                        <p class="card-exemplos">Ideal para itens compactos e mais pesados: <strong>geladeira, fogão, máquina de lavar, freezer, eletrodomésticos e sacaria pesada.</strong></p>
+                    </div>
+                </label>
+            </div>
         </div>
 
         <div class="form-group">
@@ -66,7 +94,7 @@
 
         <!-- Resultado -->
         <div id="resultado" class="resultado hidden">
-            <p><strong>Modalidade:</strong> Carrocinha (Uso urbano)</p>
+            <p><strong>Modalidade:</strong> <span id="resCarrocinha">-</span></p>
             <p><strong>Cidade:</strong> <span id="resCidade">-</span></p>
             <p><strong>Distância:</strong> <span id="distancia">-</span></p>
             <p><strong>Saída da Garagem:</strong> R$ 19,90</p>
@@ -87,9 +115,10 @@
 
     <!-- API do Google Maps -->
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCaQhII8MY7qBWP8QMv4fyHHUuZ-XG2t14&libraries=places&callback=initMap" async defer></script>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
+
 
 
 
